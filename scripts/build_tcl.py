@@ -65,10 +65,14 @@ def copy_tcl_source(source, dst):
     )
 
 
-def extract_tcl_library(install_prefix, lib_dest):
-    zips = sorted((install_prefix / "lib").glob("libtcl9*.zip"))
+def extract_tcl_library(search_dirs, lib_dest):
+    zips = []
+    for directory in search_dirs:
+        if directory.is_dir():
+            zips.extend(sorted(directory.glob("libtcl9*.zip")))
     if not zips:
-        raise FileNotFoundError(f"Could not find libtcl9*.zip in {install_prefix / 'lib'}")
+        searched = ", ".join(str(d) for d in search_dirs)
+        raise FileNotFoundError(f"Could not find libtcl9*.zip in: {searched}")
     if lib_dest.exists():
         shutil.rmtree(lib_dest)
     lib_dest.mkdir(parents=True, exist_ok=True)
@@ -192,7 +196,7 @@ def build_windows(src_copy, work_dir, install_prefix, stage_dir, arch):
             ignore=shutil.ignore_patterns("*.lib"),
         )
 
-    extract_tcl_library(install_prefix, runtime_dir / "lib")
+    extract_tcl_library([install_prefix / "lib", out_dir], runtime_dir / "lib")
 
 
 def build_linux(src_copy, work_dir, install_prefix, stage_dir, arch):
@@ -245,7 +249,7 @@ def build_linux(src_copy, work_dir, install_prefix, stage_dir, arch):
     arch_dir.mkdir(parents=True, exist_ok=True)
     so_path = install_prefix / "lib" / "libtcl9.1.so"
     shutil.copy2(so_path.resolve(), arch_dir / "libtcl9.1.so")
-    extract_tcl_library(install_prefix, runtime_dir / "lib")
+    extract_tcl_library([install_prefix / "lib", build_dir], runtime_dir / "lib")
 
 
 def main():
